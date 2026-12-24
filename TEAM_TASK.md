@@ -1,29 +1,38 @@
-# Teammate assignment · Test the basket rejection boundary
+# Jack’s assignment · Where did Rank Shift’s returns come from?
 
-**Deliverable** — Open a pull request adding a repeatable liquidity test and a short explanation of what it proves. Start from main and use a branch such as test/volume-boundary.
+**This replaces the liquidity-test assignment.** Please build a “What drove returns?” section in the offline viewer. Open a pull request against the current main branch. If you started on the earlier version, use a fresh clone and bring over only your own work.
 
-## Why this matters
+## Question to answer
 
-The November 4 rejection kept the paper account in cash. If the replay accepted that basket, it would change the holdings, borrowing costs and later returns. If it filled just the other three legs, the portfolio would take exposure the strategy never approved. The rejection is part of the investment result.
+The first paper account gained 4.15% net. The same four stocks, held long in equal weights at the start, gained 4.14%. That is a very small gap. Did several stocks and days contribute to it, or did one unusual day make the difference?
 
-The replay already checks the recorded outcomes. It can catch a change that breaks those specific dates, but the historical orders do not exercise every boundary. A bug could pass the replay and still reject a legal order or accept an oversized short. Your tests make those cases explicit:
+The viewer already shows daily totals for longs and shorts. Your contribution is to show **which companies generated the gains and losses, and whether the comparison holds up when each session is left out in turn**. This will let judges inspect the result rather than take our summary on faith.
 
-| Case | What the test protects against |
-|---|---|
-| Exactly at the limit | Using greater-than-or-equal instead of greater-than rejects an allowed order. |
-| One lot above the limit | Comparing a signed short quantity to a positive limit can let an oversized short through. |
-| Oversized buy | The same cap must apply to purchases. |
-| Small adjustment to a large holding | The cap applies to shares traded, so use the absolute difference between the target and existing position. |
-| November 4 and November 10 | One failure must cancel the whole basket without charging fees or changing holdings. A later valid basket must still fill. |
+## 1. Show the money by company
 
-These checks give a reviewer a way to verify the execution rule without trusting the performance chart. They test the simulator's behavior under its stated assumptions. They cannot establish that a real broker would have filled the orders.
+Run `python replay.py` and `python view.py` with Python 3.11 or newer. Open index.html. Use the existing holdings and USD valuations in sample.json and the daily totals in daily.csv. No new market data or packages are needed.
 
-## How to implement it
+Add a small calculation module, such as `attribution.py`, and integrate it into view.py. For each pair of consecutive marks within one account and borrowing scenario:
 
-1. Run `python replay.py` and `python view.py` with Python 3.11+. Open index.html and inspect the November 4 rejection. In the 5% case the proposed Sega Sammy short was 11,900 shares. The public sample rounds the 1% participation limit down to 10,300 tradable shares in 100-share lots.
-2. Add `tests/test_liquidity.py` using Python's standard unittest module. Extract a small pure function from replay.py that returns the first symbol whose absolute change in shares exceeds its limit. Preserve the current symbol order and the all-or-nothing basket behavior.
-3. Test a short of 10,300 shares against a 10,300 limit (allowed), a short of 10,400 (blocked), a buy above the limit, and a rebalance from −10,000 to −10,300 (only 300 shares traded). Use synthetic inputs for boundary tests.
-4. Add a regression test using the first run in sample.json. Call replay(run, 5) and assert that November 4 records “Volume cap 6460.T”, zero fills and unchanged cash NAV. Check that November 10 still records four fills. Keep the original sample and reported results intact.
-5. Run `python -m unittest discover -s tests` and `python replay.py`. Verify that the generated daily.csv matches the committed file. Add the test command to README.md and include your test output and a short explanation in the pull request.
+- Use the **previous close’s signed share count** for each company. Multiply it by the change in USD price. For example, a short of 100 shares that falls by $2 earns $200 before costs.
+- Split that result into long or short P&L based on the previous position. Calculate the stock and FX charge on the absolute change in shares at the new price, using the configured rates. Charge borrow only on previous shorts, using their prior USD value times the annual rate times elapsed calendar days divided by 365.
+- Subtract both costs to get each company’s net dollar contribution. Show four company rows and a total with gross long P&L, gross short P&L, trading costs, borrow and net P&L. A small signed bar chart would make the biggest gains and losses easy to spot.
+- For the two combined views, show separate dollar totals for each account. The accounts started with different capital. If you want to compare them in one chart, use contributions to compounded return instead. For each day, divide each company’s net P&L by prior NAV and multiply by the selected window’s compounded wealth through the preceding selected day. Sum those contributions by company. They should add up to the selected net return.
 
-**Ready for review** when all tests pass, the replay still matches all four borrowing scenarios, and the pull request explains why a short position must be checked using the absolute change in shares. Credit the contributor in the submission after the work is complete.
+## 2. Show how much one day matters
+
+For each selected session, temporarily omit that date from **both** the model and gaming basket. Compound the remaining daily returns separately using the product of (1 + daily return) minus 1. Subtract the basket return from the model return and show the difference in percentage points.
+
+Add a chart or sortable table with the omitted date, both recalculated returns and the gap. Show the full result alongside it, highlight the date that changes the gap most, and count how often the model still beats the basket. Make it easy to inspect November 11.
+
+Label this **one-day sensitivity analysis**. It measures concentration in the recorded returns. It does not simulate a new trading history. Keep all original results visible. Use the existing window and borrow selectors for both sections.
+
+## 3. Verify and document
+
+- Check that company totals reproduce each daily long, short, fee and borrow amount and the change in NAV within one cent. Do this for all 140 rows. Never bridge the gap between accounts.
+- At 5% annual borrow, the full first account should earn **$41,451.08** net and the second **$6,951.76**. The November 4 rejection should contribute zero. The entry dates still incur fees.
+- With November 11 omitted from both series, the first run should show **+1.4742%** for Rank Shift and **+2.9596%** for the basket, a gap of **−1.4854 percentage points**. The full gap is **+0.0074 points**. Keep full precision until display.
+- Add a short automated check for the calculations and explain how to run it in README.md. Rebuild index.html and verify that the viewer works offline. Keep sample.json, the original replay rules and daily.csv intact.
+- In the pull request, include a screenshot and a short explanation of which companies and days mattered most, and whether that conclusion changes between the two accounts. Report the actual findings even if they weaken our original interpretation.
+
+The deliverable is a working analysis feature with reproducible numbers. We’ll review it and credit your completed work in the submission.
