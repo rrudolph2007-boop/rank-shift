@@ -1,0 +1,22 @@
+{
+ "experiment_id":"earnings-materiality-v4-001",
+ "purpose":"Separate game-demand accuracy, issuer earnings materiality and stock-return evidence.",
+ "as_of_date":"2026-10-24",
+ "historical_return_window":["2026-09-01","2026-10-23"],
+ "historical_window_status":"Already inspected exploratory period, never an unseen final test.",
+ "stock_predictions":"Keep V3 predictions unchanged; no selection on S&P 500 outcomes.",
+ "base_currency":"USD",
+ "primary_comparison":"Revalue Japanese stocks with the last valid FX daily bar dated strictly before each Japanese date. SPY uses its last US close dated strictly before that date. Daily FX close availability is an assumption, not independently verified execution FX.",
+ "fx_sensitivity":"Same-date FX marks are a non-causal valuation sensitivity only, not an executable backtest.",
+ "benchmark":"SPY provider-adjusted total returns as an S&P 500 ETF proxy; 15 bps assumed entry and exit cost; cash zero.",
+ "borrow_scenarios":[0.01,0.03,0.05,0.10],
+ "execution_cost_bps_each_way":15,
+ "materiality_hurdle_fraction_of_normalized_operating_profit":0.05,
+ "materiality_gate":"Full revision interval must clear the hurdle plus separately recorded other-business risk. Missing dated baseline, margin, ownership, recognition, economic scope or calibration means abstain. A positive revenue change is insufficient.",
+ "expectation_types":["analyst_consensus","company_guidance","explicit_model_baseline"],
+ "guidance_is_consensus":false,
+ "quarterly_guidance_model":{"minimum_mature_quarters":8,"hierarchy":"global bias, issuer and fiscal-quarter effects","ridge_group_penalty":4,"target":"operating-profit error divided by forecast revenue","uncertainty":"descriptive historical guidance-error envelope, no calibrated confidence claim"},
+ "early_sales_model":{"feature_ages_days":[3,7],"target":"paid units in first 90 days","minimum_distinct_training_titles":200,"minimum_calibration_titles":30,"split":"chronological, label maturity enforced; no repeated title across train/calibration","effects":["publisher","franchise","genre"],"group_penalty":10,"numeric_penalty":10,"empirical_interval_coverage":0.9},
+ "promotion":"No paper positions until materiality inputs and prospective validation pass. Missing trades do not create a zero-return performance claim.",
+ "trial_policy":"Retain all V1-V3 results and every V4 model/accounting scenario. No sign inversion or parameter tuning on this comparison."
+}
